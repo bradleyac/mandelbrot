@@ -45,7 +45,7 @@ def mb(width: int, height: int, x_min: mpmath.mpf, x_max: mpmath.mpf, y_min: mpm
       break
 
   mask = escape_time < real_iters
-  smooth = escape_time.copy()
+  smooth = escape_time.astype(float)
   smooth[mask] = escape_time[mask] + 1 - np.log2(np.log(np.abs(z_at_escape[mask])))
   return smooth
 

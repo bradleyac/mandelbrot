@@ -122,19 +122,15 @@ class MandelbrotViewer:
 
   def on_click(self, event):
     if event.button == 3 and event.inaxes == self.ax:
-      x_min, x_max = self.ax.get_xlim()
-      y_min, y_max = self.ax.get_ylim()
 
-      cx, cy = (x_min + x_max) / 2,(y_min + y_max) / 2
+      cx, cy = (self.x_min + self.x_max) / 2,(self.y_min + self.y_max) / 2
 
-      half_w, half_h = x_max - x_min, y_max - y_min
+      half_w, half_h = self.x_max - self.x_min, self.y_max - self.y_min
 
       self.render(cx - half_w, cx + half_w, cy - half_h, cy + half_h)
 
   def rerender(self):
-    x_min, x_max = self.ax.get_xlim()
-    y_min, y_max = self.ax.get_ylim()
-    self.render(x_min, x_max, y_min, y_max)
+    self.render(self.x_min, self.x_max, self.y_min, self.y_max)
 
   def render(self, x_min, x_max, y_min, y_max):
     self.x_min = x_min
