@@ -25,26 +25,34 @@ def mb(width: int, height: int, x_min: mpmath.mpf, x_max: mpmath.mpf, y_min: mpm
 
   Z_ref = iterate_zns(C, max_iter)
   Z_ref_np = np.array([complex(z) for z in Z_ref], dtype=np.complex128)
-  # print(zns)
-  epsilon = np.zeros_like(delta)
+  L = len(Z_ref_np)
 
-  real_iters = min(max_iter, len(Z_ref_np))
-  for i in range(real_iters):
-    Zn = Z_ref_np[i]
-    # print(Zn)
-    epsilon[active] = (2*Zn*epsilon[active] + epsilon[active]**2 + delta[active])
+  epsilon = np.zeros_like(delta)
+  ref_idx = np.zeros(delta.shape, dtype=int)
+
+  for n in range(max_iter):
+    Zn = Z_ref_np[ref_idx]
     z_full = Zn + epsilon
-    # print(z_full)
     escaped = active & (np.abs(z_full) > 1024)
     z_at_escape[escaped] = z_full[escaped]
-
-    escape_time[escaped] = i + 1
+    escape_time[escaped] = n
     active &= ~escaped
 
     if not active.any():
       break
 
-  mask = escape_time < real_iters
+    # Rebasing: when the reference orbit runs out, or the true orbit gets closer
+    # to 0 than epsilon (the glitch condition), restart against Z_ref[0] == 0 so a
+    # single short reference covers every pixel without glitches.
+    rebase = active & ((ref_idx + 1 >= L) | (np.abs(z_full) < np.abs(epsilon)))
+    epsilon[rebase] = z_full[rebase]
+    ref_idx[rebase] = 0
+    Zn = Z_ref_np[ref_idx]
+
+    epsilon[active] = 2*Zn[active]*epsilon[active] + epsilon[active]**2 + delta[active]
+    ref_idx[active] += 1
+
+  mask = escape_time < max_iter
   smooth = escape_time.astype(float)
   smooth[mask] = escape_time[mask] + 1 - np.log2(np.log(np.abs(z_at_escape[mask])))
   return smooth
